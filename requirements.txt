@@ -21,3 +21,10 @@ numpy==1.26.4
 
 # CORS support
 python-multipart==0.0.20
+
+
+# ai agent 
+langchain==0.3.14
+langchain-core==0.3.29
+langchain-anthropic==0.3.4
+langchain-openai==0.3.0
