@@ -1,0 +1,23 @@
+# Web Framework
+fastapi==0.115.6
+uvicorn==0.34.0
+
+# MongoDB
+motor==3.7.0
+pymongo==4.10.1
+
+# Data Validation
+pydantic==2.10.4
+pydantic-settings==2.7.1
+
+# Environment Variables
+python-dotenv==1.0.1
+
+# AI Integration (Anthropic Claude API)
+anthropic==0.44.0
+
+# Math/Science (for IRT calculations)
+numpy==1.26.4
+
+# CORS support
+python-multipart==0.0.20
