@@ -17,14 +17,14 @@ python-dotenv==1.0.1
 anthropic==0.44.0
 
 # Math/Science (for IRT calculations)
-numpy==1.26.4
+numpy>=1.26.4
 
 # CORS support
 python-multipart==0.0.20
 
 
-# ai agent 
+# ai agent
 langchain==0.3.14
-langchain-core==0.3.29
+langchain-core==0.3.31
 langchain-anthropic==0.3.4
 langchain-openai==0.3.0

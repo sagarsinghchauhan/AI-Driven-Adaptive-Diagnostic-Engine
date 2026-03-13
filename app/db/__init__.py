@@ -1,5 +1,6 @@
 from  dotenv import load_dotenv
-import os 
+import os
+import certifi
 from motor.motor_asyncio import AsyncIOMotorClient
 
 load_dotenv()
@@ -7,7 +8,7 @@ load_dotenv()
 mongo_db = os.getenv("MONGO_URI")
 db_name = os.getenv("DB_NAME")
 
-client = AsyncIOMotorClient(mongo_db)
+client = AsyncIOMotorClient(mongo_db, tlsCAFile=certifi.where())
 
 db = client[db_name]
 
