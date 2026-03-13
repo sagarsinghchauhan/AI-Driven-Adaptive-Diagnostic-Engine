@@ -1,4 +1,3 @@
-import asyncio
 from app.db import db
 
 questions = [
@@ -329,14 +328,10 @@ questions = [
     }
 ]
 
-async def seed():
-    # Clear existing questions
-    # await db["questions"].delete_many({})
-
-    
+def seed():
     # Insert all questions
-    result = await db["questions"].insert_many(questions)
+    result = db["questions"].insert_many(questions)
     print(f"Inserted {len(result.inserted_ids)} questions into database!")
 
 if __name__ == "__main__":
-    asyncio.run(seed())
+    seed()

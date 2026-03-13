@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#07070f;font-family:'Courier New',monospace;display:flex;flex-direction:column;align-items:center;padding:20px}
+h1{font-size:22px;font-weight:900;color:#00e676;margin:8px 0 4px}
+p{color:#444;font-size:10px;letter-spacing:2px;margin-bottom:16px}
+canvas{border:1px solid #1e1e35;border-radius:16px;background:#0b0b18;cursor:pointer;max-width:100%}
+#info{margin-top:14px;padding:14px 18px;border-radius:10px;min-height:50px;width:100%;max-width:700px;font-size:11px;display:none}
+</style>
+</head>
+<body>
+<h1>AI-Driven Adaptive Diagnostic Engine — Live Flow</h1>
+<p>CLICK ANY NODE FOR DETAILS</p>
+<canvas id="c" width="700" height="820"></canvas>
+<div id="info"></div>
+
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+
+const NODES=[
+  {id:"student",  x:350,y:60,  icon:"\u{1F464}",label:"Student",       sub:"Browser",        col:"#00e5ff"},
+  {id:"streamlit",x:350,y:190, icon:"\u{1F5A5}",label:"Streamlit",     sub:"Frontend UI",    col:"#ff5252"},
+  {id:"fastapi",  x:350,y:340, icon:"\u26A1",label:"FastAPI",       sub:"Central Hub",    col:"#00e676",hub:true},
+  {id:"mongodb",  x:120,y:490, icon:"\u{1F5C4}",label:"MongoDB Atlas", sub:"Cloud Database",  col:"#69f0ae"},
+  {id:"irt",      x:580,y:490, icon:"\u{1F9EE}",label:"IRT Engine",    sub:"Adaptive Algorithm",col:"#ffab40"},
+  {id:"prompt",   x:120,y:640, icon:"\u270D",label:"Prompt Builder",sub:"Session Analyzer",col:"#f48fb1"},
+  {id:"llm",      x:580,y:640, icon:"\u{1F916}",label:"LLM Agent",     sub:"Claude / GPT",   col:"#ce93d8"},
+  {id:"output",   x:350,y:760, icon:"\u{1F4CB}",label:"Study Plan",    sub:"3-Step Roadmap",col:"#80deea"},
+];
+
+const EDGES=[
+  {f:"student",  t:"streamlit",lbl:"takes quiz",     col:"#00e5ff",dash:false},
+  {f:"streamlit",t:"fastapi",  lbl:"REST API calls", col:"#ff5252",dash:false},
+  {f:"fastapi",  t:"mongodb",  lbl:"read/write data",col:"#69f0ae",dash:false},
+  {f:"fastapi",  t:"irt",      lbl:"update \u03B8",       col:"#ffab40",dash:false},
+  {f:"irt",      t:"fastapi",  lbl:"new difficulty", col:"#ffab40",dash:true},
+  {f:"fastapi",  t:"prompt",   lbl:"weak topics",    col:"#f48fb1",dash:false},
+  {f:"prompt",   t:"llm",      lbl:"send prompt",    col:"#ce93d8",dash:false},
+  {f:"llm",      t:"output",   lbl:"generates plan", col:"#ce93d8",dash:false},
+  {f:"output",   t:"streamlit",lbl:"display results",col:"#80deea",dash:true},
+];
+
+const DETAILS={
+  student:  ["Opens Streamlit app in browser","Answers adaptive ML questions","Ability score updates in real-time","Clicks Finish to get study plan"],
+  streamlit:["Renders question cards & options","Shows live metrics (score, accuracy)","Communicates ONLY with FastAPI","Displays final study plan from LLM"],
+  fastapi:  ["POST /session/start \u2192 create session","GET /next-question/{id} \u2192 adaptive pick","POST /submit-answer \u2192 IRT scoring","GET /session/report/{id} \u2192 LLM plan","Coordinates ALL backend services"],
+  mongodb:  ["questions collection (25 ML topics)","sessions collection (user progress)","Stores: difficulty, tags, options","Cloud-hosted on MongoDB Atlas"],
+  irt:      ["\u03B8_new = \u03B8 + \u03B7(R \u2212 P(\u03B8))","P(\u03B8) = 1/(1+e^-(\u03B8-b))","Correct \u2192 harder questions next","Wrong \u2192 easier questions next","Learning rate \u03B7 = 0.5"],
+  prompt:   ["Collects all wrong-answer topics","Formats ability score + history","Builds structured LangChain prompt","Triggered when user clicks Finish"],
+  llm:      ["Receives performance summary","Uses Anthropic Claude or OpenAI GPT","Called via LangChain integration","Generates personalized study plan"],
+  output:   ["Step 1: Focus on weakest topic","Step 2: Recommended resources","Step 3: Practice strategy","Rendered in Streamlit UI"],
+};
+
+function getNode(id){return NODES.find(n=>n.id===id)}
+
+function pts(fid,tid){
+  const f=getNode(fid),t=getNode(tid);
+  const dx=t.x-f.x,dy=t.y-f.y,len=Math.sqrt(dx*dx+dy*dy);
+  const r=(f.hub||t.hub)?52:40;
+  return{x1:f.x+dx/len*r,y1:f.y+dy/len*r,x2:t.x-dx/len*r,y2:t.y-dy/len*r};
+}
+
+const dotT=EDGES.map((_,i)=>i*0.13%1);
+let active=null,frame=0;
+
+function draw(){
+  ctx.clearRect(0,0,700,820);
+
+  ctx.fillStyle="#161628";
+  for(let x=18;x<700;x+=36)for(let y=18;y<820;y+=36){ctx.beginPath();ctx.arc(x,y,1,0,Math.PI*2);ctx.fill();}
+
+  EDGES.forEach((e,i)=>{
+    const p=pts(e.f,e.t);
+    const mx=(p.x1+p.x2)/2,my=(p.y1+p.y2)/2;
+
+    ctx.beginPath();
+    ctx.moveTo(p.x1,p.y1);ctx.lineTo(p.x2,p.y2);
+    ctx.strokeStyle=e.col+"66";
+    ctx.lineWidth=1.8;
+    ctx.setLineDash(e.dash?[7,4]:[]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const ang=Math.atan2(p.y2-p.y1,p.x2-p.x1);
+    ctx.save();ctx.translate(p.x2,p.y2);ctx.rotate(ang);
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-10,-5);ctx.lineTo(-10,5);ctx.closePath();
+    ctx.fillStyle=e.col+"bb";ctx.fill();ctx.restore();
+
+    ctx.fillStyle="#0b0b18ee";
+    ctx.beginPath();ctx.roundRect(mx-40,my-9,80,16,8);ctx.fill();
+    ctx.fillStyle=e.col+"cc";
+    ctx.font="8.5px 'Courier New'";ctx.textAlign="center";
+    ctx.fillText(e.lbl,mx,my+4);
+
+    const t=dotT[i];
+    const dx=p.x1+(p.x2-p.x1)*t,dy=p.y1+(p.y2-p.y1)*t;
+    ctx.beginPath();ctx.arc(dx,dy,5,0,Math.PI*2);
+    ctx.fillStyle=e.col;
+    ctx.shadowBlur=10;ctx.shadowColor=e.col;
+    ctx.fill();ctx.shadowBlur=0;
+  });
+
+  const hub=getNode("fastapi");
+  const pulse=0.15+0.12*Math.sin(frame*0.04);
+  const pr=58+6*Math.sin(frame*0.04);
+  ctx.beginPath();ctx.arc(hub.x,hub.y,pr,0,Math.PI*2);
+  ctx.strokeStyle=`rgba(0,230,118,${pulse})`;ctx.lineWidth=1.5;ctx.stroke();
+
+  NODES.forEach(n=>{
+    const isActive=active===n.id;
+    const r=n.hub?50:42;
+
+    if(isActive||n.hub){
+      ctx.beginPath();ctx.arc(n.x,n.y,r+8,0,Math.PI*2);
+      const g=ctx.createRadialGradient(n.x,n.y,r-4,n.x,n.y,r+10);
+      g.addColorStop(0,n.col+"44");g.addColorStop(1,n.col+"00");
+      ctx.fillStyle=g;ctx.fill();
+    }
+
+    ctx.beginPath();ctx.arc(n.x,n.y,r,0,Math.PI*2);
+    ctx.fillStyle=isActive?n.col+"28":"#0f0f20";
+    ctx.fill();
+    ctx.strokeStyle=n.col+(isActive?"ff":"aa");
+    ctx.lineWidth=isActive?2.5:n.hub?2:1.6;
+    ctx.stroke();
+
+    ctx.font=`${n.hub?22:18}px serif`;
+    ctx.textAlign="center";ctx.fillStyle="#fff";
+    ctx.fillText(n.icon,n.x,n.y+6);
+
+    ctx.font=`bold ${n.hub?12:10.5}px 'Courier New'`;
+    ctx.fillStyle=n.col;ctx.fillText(n.label,n.x,n.y+22);
+
+    ctx.font="8px 'Courier New'";
+    ctx.fillStyle=n.col+"88";ctx.fillText(n.sub,n.x,n.y+33);
+
+    if(n.hub){
+      ctx.font="8px 'Courier New'";
+      ctx.fillStyle=n.col+"99";ctx.fillText("\u25C8 HUB \u25C8",n.x,n.y-56);
+    }
+  });
+
+  EDGES.forEach((_,i)=>{dotT[i]=(dotT[i]+0.004)%1;});
+  frame++;
+  requestAnimationFrame(draw);
+}
+draw();
+
+c.addEventListener('click',e=>{
+  const rect=c.getBoundingClientRect();
+  const scaleX=700/rect.width;
+  const mx=(e.clientX-rect.left)*scaleX;
+  const my=(e.clientY-rect.top)*(820/rect.height);
+  let hit=null;
+  NODES.forEach(n=>{
+    const d=Math.sqrt((mx-n.x)**2+(my-n.y)**2);
+    if(d<(n.hub?52:44))hit=n;
+  });
+  active=hit&&active!==hit.id?hit.id:null;
+
+  const panel=document.getElementById('info');
+  if(!active){panel.style.display='none';return;}
+  const n=getNode(active);
+  panel.style.display='block';
+  panel.style.background=n.col+'12';
+  panel.style.border=`1px solid ${n.col}44`;
+  panel.style.color='#aaa';
+  panel.innerHTML=`<div style="color:${n.col};font-weight:bold;font-size:13px;margin-bottom:10px">${n.icon} ${n.label}</div>`
+    +DETAILS[active].map(d=>`<span style="display:inline-block;background:${n.col}18;border:1px solid ${n.col}33;border-radius:5px;padding:4px 10px;margin:3px;font-size:11px"><span style="color:${n.col}">\u25B8</span> ${d}</span>`).join('');
+});
+</script>
+</body>
+</html>
